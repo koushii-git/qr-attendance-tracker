@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <base target="_top">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --void-bg: #03060E;
+        --panel-bg: rgba(9, 15, 29, 0.82);
+        --panel-border: rgba(56, 189, 248, 0.25);
+        --cyan-glow: #38BDF8;
+        --amber-signal: #F59E0B;
+        --text-main: #F1F5F9;
+        --text-dim: #7DD3FC;
+        --text-muted: #64748B;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background-color: var(--void-bg);
+        background-image: 
+          radial-gradient(ellipse at 20% 15%, rgba(56, 189, 248, 0.14) 0%, transparent 45%),
+          radial-gradient(ellipse at 85% 85%, rgba(99, 102, 241, 0.16) 0%, transparent 50%),
+          radial-gradient(circle at 50% 50%, #070D1D 0%, #02040A 100%);
+        padding: 20px;
+        font-family: 'Space Grotesk', sans-serif;
+        color: var(--text-main);
+        overflow: hidden;
+        position: relative;
+      }
+
+      /* Multi-layer CSS Starfield */
+      .stars-sm, .stars-md {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .stars-sm {
+        background-image: 
+          radial-gradient(1px 1px at 12% 24%, #ffffff 100%, transparent),
+          radial-gradient(1px 1px at 34% 68%, rgba(255,255,255,0.8) 100%, transparent),
+          radial-gradient(1px 1px at 58% 15%, #ffffff 100%, transparent),
+          radial-gradient(1px 1px at 78% 42%, rgba(125,211,252,0.9) 100%, transparent),
+          radial-gradient(1px 1px at 91% 81%, #ffffff 100%, transparent),
+          radial-gradient(1px 1px at 22% 88%, rgba(255,255,255,0.7) 100%, transparent),
+          radial-gradient(1px 1px at 66% 74%, #ffffff 100%, transparent),
+          radial-gradient(1px 1px at 45% 39%, rgba(255,255,255,0.8) 100%, transparent);
+        background-size: 320px 320px;
+        animation: drift 90s linear infinite;
+      }
+
+      .stars-md {
+        background-image: 
+          radial-gradient(1.5px 1.5px at 18% 48%, #38BDF8 100%, transparent),
+          radial-gradient(2px 2px at 72% 22%, #ffffff 100%, transparent),
+          radial-gradient(1.5px 1.5px at 84% 65%, #FDE68A 100%, transparent),
+          radial-gradient(1.5px 1.5px at 29% 14%, #ffffff 100%, transparent);
+        background-size: 480px 480px;
+        animation: drift 140s linear infinite reverse;
+      }
+
+      @keyframes drift {
+        from { transform: translateY(0); }
+        to { transform: translateY(-320px); }
+      }
+
+      /* Orbital HUD Box Layout */
+      .hud-container {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 410px;
+        background: var(--panel-bg);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid var(--panel-border);
+        box-shadow: 
+          0 0 40px rgba(2, 6, 23, 0.9),
+          inset 0 0 24px rgba(56, 189, 248, 0.05);
+        animation: hudBoot 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      @keyframes hudBoot {
+        from { opacity: 0; transform: scale(0.96) translateY(12px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+      }
+
+      /* Precision HUD Corner Reticles */
+      .corner {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border-color: var(--cyan-glow);
+        border-style: solid;
+        pointer-events: none;
+      }
+      .tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+      .tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+      .bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+      .br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+      /* Top Telemetry Header Box */
+      .hud-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 20px;
+        border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+        background: rgba(56, 189, 248, 0.04);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+      }
+
+      .uplink-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--cyan-glow);
+        font-weight: 600;
+      }
+
+      .beacon {
+        width: 7px;
+        height: 7px;
+        background: var(--cyan-glow);
+        border-radius: 50%;
+        box-shadow: 0 0 10px var(--cyan-glow);
+        animation: blink 1.8s infinite;
+      }
+
+      @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.3; }
+      }
+
+      .utc-time {
+        color: #94A3B8;
+      }
+
+      /* Main Content Grid */
+      .hud-body {
+        padding: 28px 24px;
+      }
+
+      .sector-tag {
+        display: inline-block;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--amber-signal);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        background: rgba(245, 158, 11, 0.08);
+        padding: 3px 8px;
+        letter-spacing: 0.12em;
+        margin-bottom: 12px;
+      }
+
+      h1 {
+        font-size: 27px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #FFFFFF;
+        margin-bottom: 6px;
+      }
+
+      .subtitle {
+        font-size: 13.5px;
+        color: #94A3B8;
+        line-height: 1.5;
+        margin-bottom: 24px;
+      }
+
+      /* Framed Input Module */
+      .input-module {
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        background: rgba(2, 6, 23, 0.65);
+        padding: 14px 16px;
+        margin-bottom: 18px;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .input-module:focus-within {
+        border-color: var(--cyan-glow);
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.18);
+      }
+
+      .module-label {
+        display: flex;
+        justify-content: space-between;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        color: var(--text-dim);
+        letter-spacing: 0.1em;
+        margin-bottom: 8px;
+      }
+
+      input {
+        width: 100%;
+        background: transparent;
+        border: none;
+        outline: none;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 20px;
+        font-weight: 700;
+        color: #FFFFFF;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      input::placeholder {
+        color: #334155;
+        font-weight: 500;
+      }
+
+      /* Action Button */
+      button {
+        width: 100%;
+        padding: 16px 20px;
+        background: linear-gradient(90deg, #0284C7 0%, #38BDF8 100%);
+        color: #020617;
+        border: none;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 13.5px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+      }
+
+      button:hover:not(:disabled) {
+        box-shadow: 0 0 28px rgba(56, 189, 248, 0.55);
+        filter: brightness(1.08);
+      }
+
+      button:active:not(:disabled) {
+        transform: scale(0.99);
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .spinner {
+        width: 15px;
+        height: 15px;
+        border: 2px solid rgba(2, 6, 23, 0.25);
+        border-top-color: #020617;
+        border-radius: 50%;
+        animation: spin 0.75s linear infinite;
+        display: none;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+
+      /* Telemetry Output Box */
+      #statusBox {
+        margin-top: 18px;
+        padding: 13px 14px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        line-height: 1.5;
+        display: none;
+        border-left: 3px solid transparent;
+      }
+
+      .status-success {
+        display: block !important;
+        background: rgba(16, 185, 129, 0.12);
+        border-color: #10B981 !important;
+        color: #6EE7B7;
+      }
+
+      .status-error {
+        display: block !important;
+        background: rgba(239, 68, 68, 0.12);
+        border-color: #EF4444 !important;
+        color: #FCA5A5;
+      }
+
+      /* Bottom Coordinate Bar */
+      .hud-footer {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-top: 1px solid rgba(56, 189, 248, 0.18);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        color: var(--text-muted);
+      }
+
+      .footer-cell {
+        padding: 10px 18px;
+      }
+
+      .footer-cell:first-child {
+        border-right: 1px solid rgba(56, 189, 248, 0.18);
+      }
+
+      .footer-cell span {
+        color: #94A3B8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stars-sm"></div>
+    <div class="stars-md"></div>
+
+    <div class="hud-container">
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+
+      <header class="hud-header">
+        <div class="uplink-status">
+          <span class="beacon"></span>
+          <span>UPLINK // ACTIVE</span>
+        </div>
+        <div class="utc-time" id="liveClock">00:00:00</div>
+      </header>
+
+      <div class="hud-body">
+        <div class="sector-tag">ORBITAL ROLL CALL // v2.4</div>
+        <h1>Crew Check-In</h1>
+        <p class="subtitle">Transmit your college registration ID to log presence into the mainframe.</p>
+
+        <div class="input-module">
+          <div class="module-label">
+            <span>IDENTIFICATION CODE</span>
+            <span>[REQ]</span>
+          </div>
+          <input 
+            type="text" 
+            id="collegeId" 
+            placeholder="SIT23EC098" 
+            autocomplete="off"
+            spellcheck="false"
+            onkeypress="if(event.key === 'Enter') submitForm()"
+          />
+        </div>
+
+        <button id="submitBtn" onclick="submitForm()">
+          <div class="spinner" id="spinner"></div>
+          <span id="btnText">TRANSMIT ID &gt;&gt;</span>
+        </button>
+
+        <div id="statusBox"></div>
+      </div>
+
+      <footer class="hud-footer">
+        <div class="footer-cell">DATE: <span id="liveDate">-- --- ----</span></div>
+        <div class="footer-cell">NODE: <span>SHEET-DB-01</span></div>
+      </footer>
+    </div>
+
+    <script>
+      function updateTelemetry() {
+        const now = new Date();
+        document.getElementById('liveClock').innerText = now.toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        }) + ' IST';
+        document.getElementById('liveDate').innerText = now.toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric'
+        }).toUpperCase();
+      }
+      setInterval(updateTelemetry, 1000);
+      updateTelemetry();
+
+      function submitForm() {
+        const idInput = document.getElementById("collegeId");
+        const btn = document.getElementById("submitBtn");
+        const btnText = document.getElementById("btnText");
+        const spinner = document.getElementById("spinner");
+        const statusBox = document.getElementById("statusBox");
+        const idVal = idInput.value.trim();
+
+        statusBox.className = "";
+        statusBox.style.display = "none";
+
+        if (!idVal) {
+          statusBox.className = "status-error";
+          statusBox.innerText = "[ERR_NULL_ID] ENTER REGISTRATION ID TO TRANSMIT.";
+          idInput.focus();
+          return;
+        }
+
+        btn.disabled = true;
+        spinner.style.display = "block";
+        btnText.innerText = "TRANSMITTING...";
+
+        google.script.run
+          .withSuccessHandler(function(response) {
+            const stamp = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+            statusBox.className = "status-success";
+            statusBox.innerText = "[ACK " + stamp + "] " + response.toUpperCase();
+            idInput.value = "";
+            resetBtn();
+          })
+          .withFailureHandler(function(err) {
+            statusBox.className = "status-error";
+            statusBox.innerText = "[ERR_FAIL] " + err.message.toUpperCase();
+            resetBtn();
+          })
+          .recordAttendance(idVal);
+
+        function resetBtn() {
+          btn.disabled = false;
+          spinner.style.display = "none";
+          btnText.innerText = "TRANSMIT ID >>";
+        }
+      }
+    </script>
+  </body>
+</html>
